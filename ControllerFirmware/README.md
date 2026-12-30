@@ -2,9 +2,17 @@
 
 ESP32 firmware that reads the arm controller's seven AS5600 magnetic encoders through a TCA9548A I2C multiplexer and prints their values over USB serial. The rover dashboard reads those values and forwards them to the rover.
 
-```
-7 encoders -> ESP32 --USB serial--> dashboard (Chrome, WebSerial) --HTTP--> rover API --> ROS 2
-```
+## How the values reach ROS 2
+
+![Data flow from the seven encoders through the ESP32, the dashboard on the laptop and the rover API to two ROS 2 topics](notes/architecture.png)
+
+1. Each AS5600 encoder measures one joint as a raw count from 0 to 4095. All seven share the same I2C address, so the TCA9548A multiplexer connects them to the ESP32 one at a time.
+2. The ESP32 adds the joint names and prints one line per reading over USB.
+3. The dashboard reads the line in Chrome, rejects damaged ones, converts counts to degrees and shows them.
+4. With **Send to rover** on, the dashboard sends the newest reading to the rover API over HTTP.
+5. The rover API checks the values and publishes them through rosbridge as `/arm_encoder/joint_angles` and `/arm_encoder/joint_values`.
+
+These topics do not move the arm. The editable diagram is [notes/figure_sources/architecture.drawio](notes/figure_sources/architecture.drawio).
 
 No micro-ROS agent is needed. The older micro-ROS mode is still in the code, see [Using micro-ROS instead](#using-micro-ros-instead).
 

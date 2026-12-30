@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="566" viewBox="0 0 1000 566" font-family="Arial">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker></defs>
+<rect x="0" y="0" width="1000" height="566" fill="#FFFFFF"/>
+<rect x="14" y="258" width="972" height="168" rx="8" ry="8" fill="#FFFFFF" stroke="#555555" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="395.0" y="279.9" font-family="Liberation Sans, Arial" font-size="14.0" font-weight="bold">ROVER ONBOARD COMPUTER</text>
+<rect x="14" y="10" width="692" height="184" rx="8" ry="8" fill="#FFFFFF" stroke="#555555" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="293.5" y="31.9" font-family="Liberation Sans, Arial" font-size="14.0" font-weight="bold">ARM CONTROLLER</text>
+<rect x="774" y="10" width="212" height="184" rx="8" ry="8" fill="#FFFFFF" stroke="#555555" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="851.7" y="31.9" font-family="Liberation Sans, Arial" font-size="14.0" font-weight="bold">LAPTOP</text>
+<rect x="30" y="42" width="180" height="136" rx="8" ry="8" fill="#FFFFFF" stroke="#000000" stroke-width="1.5"/>
+<text x="56.6" y="66.2" font-family="Liberation Sans, Arial" font-size="15.0" font-weight="bold">AS5600 Encoders</text>
+<text x="96.0" y="84.9" font-family="Liberation Sans, Arial" font-size="12.5">(7 joints)</text>
+<polyline points="42,97 198,97" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="56.8" y="126.4" font-family="Liberation Sans, Arial" font-size="12.5">One magnetic encoder</text>
+<text x="68.2" y="141.4" font-family="Liberation Sans, Arial" font-size="12.5">per joint, 0 to 4095</text>
+<text x="66.5" y="156.4" font-family="Liberation Sans, Arial" font-size="12.5">raw counts per turn</text>
+<rect x="270" y="42" width="180" height="136" rx="8" ry="8" fill="#FFFFFF" stroke="#000000" stroke-width="1.5"/>
+<text x="322.5" y="66.2" font-family="Liberation Sans, Arial" font-size="15.0" font-weight="bold">TCA9548A</text>
+<text x="314.2" y="84.9" font-family="Liberation Sans, Arial" font-size="12.5">(I2C multiplexer)</text>
+<polyline points="282,97 438,97" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="324.9" y="133.9" font-family="Liberation Sans, Arial" font-size="12.5">Encoders on</text>
+<text x="317.6" y="148.9" font-family="Liberation Sans, Arial" font-size="12.5">channels 1 to 7</text>
+<rect x="510" y="42" width="180" height="136" rx="8" ry="8" fill="#FFFFFF" stroke="#000000" stroke-width="1.5"/>
+<text x="576.7" y="66.2" font-family="Liberation Sans, Arial" font-size="15.0" font-weight="bold">ESP32</text>
+<text x="542.7" y="84.9" font-family="Liberation Sans, Arial" font-size="12.5">(ControllerFirmware)</text>
+<polyline points="522,97 678,97" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="539.9" y="126.4" font-family="Liberation Sans, Arial" font-size="12.5">Adds the joint names,</text>
+<text x="550.3" y="141.4" font-family="Liberation Sans, Arial" font-size="12.5">prints one line per</text>
+<text x="542.0" y="156.4" font-family="Liberation Sans, Arial" font-size="12.5">reading, about 46 Hz</text>
+<rect x="790" y="42" width="180" height="136" rx="8" ry="8" fill="#FFFFFF" stroke="#000000" stroke-width="1.5"/>
+<text x="840.8" y="66.2" font-family="Liberation Sans, Arial" font-size="15.0" font-weight="bold">Dashboard</text>
+<text x="822.7" y="84.9" font-family="Liberation Sans, Arial" font-size="12.5">(rover_ui in Chrome)</text>
+<polyline points="802,97 958,97" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="830.7" y="126.4" font-family="Liberation Sans, Arial" font-size="12.5">Checks each line,</text>
+<text x="823.4" y="141.4" font-family="Liberation Sans, Arial" font-size="12.5">converts to degrees,</text>
+<text x="831.4" y="156.4" font-family="Liberation Sans, Arial" font-size="12.5">shows live values</text>
+<polyline points="210,122 270,122" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="230.3" y="112.9" font-family="Liberation Sans, Arial" font-size="12.5">I2C</text>
+<polyline points="450,122 510,122" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="470.3" y="112.9" font-family="Liberation Sans, Arial" font-size="12.5">I2C</text>
+<polyline points="690,122 790,122" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="727.2" y="97.9" font-family="Liberation Sans, Arial" font-size="12.5">USB</text>
+<text x="725.1" y="112.9" font-family="Liberation Sans, Arial" font-size="12.5">serial</text>
+<polyline points="880,178 880,232 140,232 140,292" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="266.3" y="222.6" font-family="Liberation Sans, Arial" font-size="13.0">HTTP POST to /api/arm/arm_encoder_joints over the radio link, about 20 per second</text>
+<rect x="30" y="292" width="220" height="120" rx="8" ry="8" fill="#FFFFFF" stroke="#000000" stroke-width="1.5"/>
+<text x="104.4" y="316.2" font-family="Liberation Sans, Arial" font-size="15.0" font-weight="bold">Rover API</text>
+<text x="51.1" y="334.9" font-family="Liberation Sans, Arial" font-size="12.5">(RoverAPI_Endpoint, port 6767)</text>
+<polyline points="42,347 238,347" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="76.8" y="375.9" font-family="Liberation Sans, Arial" font-size="12.5">Checks the values and</text>
+<text x="67.7" y="390.9" font-family="Liberation Sans, Arial" font-size="12.5">builds the ROS messages</text>
+<rect x="330" y="292" width="220" height="120" rx="8" ry="8" fill="#FFFFFF" stroke="#000000" stroke-width="1.5"/>
+<text x="405.4" y="316.2" font-family="Liberation Sans, Arial" font-size="15.0" font-weight="bold">rosbridge</text>
+<text x="374.1" y="334.9" font-family="Liberation Sans, Arial" font-size="12.5">(WebSocket, port 9090)</text>
+<polyline points="342,347 538,347" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="378.9" y="375.9" font-family="Liberation Sans, Arial" font-size="12.5">Passes the messages</text>
+<text x="409.4" y="390.9" font-family="Liberation Sans, Arial" font-size="12.5">into ROS 2</text>
+<rect x="630" y="292" width="340" height="120" rx="8" ry="8" fill="#FFFFFF" stroke="#000000" stroke-width="1.5"/>
+<text x="751.8" y="316.2" font-family="Liberation Sans, Arial" font-size="15.0" font-weight="bold">ROS 2 Topics</text>
+<text x="729.1" y="334.9" font-family="Liberation Sans, Arial" font-size="12.5">(sensor_msgs/JointState)</text>
+<polyline points="642,347 958,347" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="652.0" y="371.7" font-family="Liberation Sans, Arial" font-size="13.5" font-weight="bold">/arm_encoder/joint_angles</text>
+<text x="868.0" y="371.6" font-family="Liberation Sans, Arial" font-size="13.0">degrees</text>
+<text x="652.0" y="394.7" font-family="Liberation Sans, Arial" font-size="13.5" font-weight="bold">/arm_encoder/joint_values</text>
+<text x="868.0" y="394.6" font-family="Liberation Sans, Arial" font-size="13.0">raw counts</text>
+<polyline points="250,372 330,372" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="273.3" y="362.9" font-family="Liberation Sans, Arial" font-size="12.5">JSON</text>
+<polyline points="550,372 630,372" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="570.2" y="362.9" font-family="Liberation Sans, Arial" font-size="12.5">publish</text>
+<text x="361.1" y="458.9" font-family="Liberation Sans, Arial" font-size="14.0" font-weight="bold">One reading of the base joint at each step</text>
+<rect x="30" y="474" width="180" height="72" rx="8" ry="8" fill="#F3F3F3" stroke="#000000" stroke-width="1.2"/>
+<text x="94.0" y="496.6" font-family="Liberation Sans, Arial" font-size="13.0" font-weight="bold">Encoder</text>
+<text x="105.0" y="526.7" font-family="Liberation Sans, Arial" font-size="13.5">1860</text>
+<rect x="270" y="474" width="180" height="72" rx="8" ry="8" fill="#F3F3F3" stroke="#000000" stroke-width="1.2"/>
+<text x="314.5" y="496.6" font-family="Liberation Sans, Arial" font-size="13.0" font-weight="bold">USB serial line</text>
+<text x="326.4" y="526.7" font-family="Liberation Sans, Arial" font-size="13.5">base=1860</text>
+<rect x="510" y="474" width="180" height="72" rx="8" ry="8" fill="#F3F3F3" stroke="#000000" stroke-width="1.2"/>
+<text x="557.9" y="496.6" font-family="Liberation Sans, Arial" font-size="13.0" font-weight="bold">HTTP request</text>
+<text x="533.2" y="526.7" font-family="Liberation Sans, Arial" font-size="13.5">angle 163.5, raw 1860</text>
+<rect x="750" y="474" width="220" height="72" rx="8" ry="8" fill="#F3F3F3" stroke="#000000" stroke-width="1.2"/>
+<text x="819.5" y="496.6" font-family="Liberation Sans, Arial" font-size="13.0" font-weight="bold">ROS 2 topics</text>
+<text x="807.5" y="526.7" font-family="Liberation Sans, Arial" font-size="13.5">163.5 and 1860.0</text>
+<polyline points="210,510 270,510" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="450,510 510,510" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#ah)"/>
+<polyline points="690,510 750,510" fill="none" stroke="#000" stroke-width="1.5" marker-end="url(#ah)"/>
+</svg>
