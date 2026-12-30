@@ -63,7 +63,7 @@ const EncoderConfig ENCODERS[NUM_CHANNELS] = {
 
 Each entry is a joint name and its multiplexer channel. This is the only place to change: the dashboard and rover API use the names sent from here. Use letters, digits and underscores in names.
 
-A scan confirmed that channels 1 to 7 each have a working encoder. The joint names have not been checked by moving the arm yet. To check them, move one joint at a time and see which value changes, either in the table or with **Mark position** in the dashboard.
+A scan confirmed that channels 1 to 7 each have a working encoder. To see which joint is which, move one at a time and watch which value changes, either in the table or with **Mark position** in the dashboard.
 
 ## Serial output for the dashboard
 
