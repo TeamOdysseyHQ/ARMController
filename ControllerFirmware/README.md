@@ -11,17 +11,23 @@ ESP32 firmware that reads seven AS5600 magnetic encoders through a TCA9548A I2C 
 
 ## Joint mapping
 
-Both topics use this array order:
+Both topics list their values in MUX channel order:
 
-| MUX channel | Joint |
-| --- | --- |
-| 0 | `base` |
-| 1 | `joint_5` |
-| 2 | `joint_3` |
-| 3 | `joint_4` |
-| 4 | `joint_2` |
-| 5 | `trigger` |
-| 6 | `joint_1` |
+| Array index | MUX channel | Joint |
+| --- | --- | --- |
+| 0 | 0 | `base` |
+| 1 | 1 | `joint_5` |
+| 2 | 2 | `joint_3` |
+| 3 | 3 | `joint_4` |
+| 4 | 4 | `joint_2` |
+| 5 | 5 | `trigger` |
+| 6 | 6 | `joint_1` |
+
+The names come from `JOINT_NAMES` in [src/main.cpp](src/main.cpp).
+
+To check the names against the wiring, echo `/arm_control/joint_states`, move one joint at a time and see which value changes. If the wrong name's value changes, reorder `JOINT_NAMES` and upload again. This check has not been done yet.
+
+The angles are absolute encoder readings with no zero offsets, so a joint at its home pose may not read 0.
 
 ## ROS 2 topics
 
@@ -62,7 +68,7 @@ Set `USE_MICROROS` to `0` in [src/main.cpp](src/main.cpp), rebuild, and upload. 
 pio device monitor -b 115200
 ```
 
-The serial table shows raw counts, degrees, magnet status, and count changes every 500 ms. Restore `USE_MICROROS` to `1` for ROS operation.
+The serial table shows each joint's angle in degrees, magnet status, and count changes every 500 ms. Restore `USE_MICROROS` to `1` for ROS operation.
 
 ## Files
 

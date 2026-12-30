@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Arm controller helper. Works from the laptop or from inside the Rover container.
+#
+#   ./arm.sh            start the agent and show joint angles (degrees)
+#   ./arm.sh raw        start the agent and show raw encoder counts
+#   ./arm.sh upload     build and flash the ESP32
+#   ./arm.sh monitor    flash the readable version and show joint angles
+#                       (run './arm.sh upload' afterwards to get ROS back)
+
+CONTAINER=Rover
+MODE=${1:-angles}
+SCRIPT=$(realpath "$0")
+
+case $MODE in
+  angles|raw|upload|monitor) ;;
+  *) echo "Usage: $0 [raw|upload|monitor]"; exit 1 ;;
+esac
+
+# The board is usually ttyUSB0, but the number changes if it reconnects.
+PORT=$(ls /dev/serial/by-id/*CP210* /dev/ttyUSB* /dev/ttyACM* 2>/dev/null | head -n 1)
+if [ -z "$PORT" ]; then
+  echo "ESP32 not found. Check the USB cable, then run 'lsusb' and look for CP210x."
+  exit 1
+fi
+
+# Two programs on one serial port silently steal each other's data.
+if command -v fuser >/dev/null && fuser -s "$PORT" 2>/dev/null; then
+  echo "Something else is already using the board:"
+  fuser -v "$PORT"
+  echo "Close that agent or serial monitor (Ctrl+C in its terminal) and run this again."
+  exit 1
+fi
+
+# ROS 2 and PlatformIO are used from the container, so restart this script in it.
+if [ ! -f /run/.containerenv ]; then
+  exec distrobox enter "$CONTAINER" -- bash "/run/host$SCRIPT" "$MODE"
+fi
+
+cd "$(dirname "$SCRIPT")/ControllerFirmware" || exit 1
+
+case $MODE in
+  upload)  exec pio run -e esp32dev -t upload --upload-port "$PORT" ;;
+  monitor) pio run -e debug -t upload --upload-port "$PORT" &&
+           exec pio device monitor -b 115200 --port "$PORT"
+           exit 1 ;;
+esac
+
+source /opt/ros/humble/setup.bash
+source "$HOME/microros_ws/install/setup.bash"
+
+LOG=$(mktemp /tmp/arm_agent.XXXXXX)
+AGENT=$(ros2 pkg prefix micro_ros_agent)/lib/micro_ros_agent/micro_ros_agent
+"$AGENT" serial --dev "$PORT" -b 115200 >"$LOG" 2>&1 &
+AGENT_PID=$!
+trap 'kill $AGENT_PID 2>/dev/null; rm -f "$LOG"' EXIT
+trap 'exit 0' INT TERM HUP
+
+echo "Agent started on $PORT. Waiting for the ESP32..."
+for _ in $(seq 20); do
+  grep -q "datawriter created" "$LOG" && break
+  sleep 1
+done
+if ! grep -q "datawriter created" "$LOG"; then
+  echo "No connection yet. Press the EN button on the ESP32. Still waiting (Ctrl+C to quit)."
+fi
+
+if [ "$MODE" = raw ]; then
+  ros2 topic echo /arm_control/joint_raw std_msgs/msg/Int32MultiArray
+else
+  ros2 topic echo /arm_control/joint_states sensor_msgs/msg/JointState
+fi

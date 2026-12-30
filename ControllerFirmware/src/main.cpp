@@ -1,3 +1,8 @@
+
+/*
+REMEMBER, IF YOU WANT TO SEE THE VALUES IN SERIAL MONITOR INSTEAD OF PUBLISHING TO ROS 2,
+SET USE_MICROROS = 0 
+*/
 #include <Arduino.h>
 #include <Wire.h>
 #include <Adafruit_AS5600.h>
@@ -42,7 +47,11 @@
 // CONFIGURATION & CONSTANTS
 // ----------------------------------------------------------------------------
 
-#define USE_MICROROS 1 // 1 = micro-ROS mode (Serial), 0 = Serial Monitor debug table
+// 1 = micro-ROS mode (Serial), 0 = readable Serial Monitor table.
+// The "debug" environment in platformio.ini sets this to 0.
+#ifndef USE_MICROROS
+#define USE_MICROROS 1
+#endif
 
 #define LED_PIN 2
 #define I2C_SDA_PIN 21
@@ -273,7 +282,7 @@ void print_serial_table() {
   Serial.printf("ENCODER STATUS @ %lu ms  (%d/%d connected)\n",
                 millis(), connected_count, NUM_CHANNELS);
   Serial.println("--------------------------------------------------------------------------------");
-  Serial.println(" Joint      | Values                          | Change      | Channel | SD/SC  ");
+  Serial.println(" Joint      | Values                | Change      | Channel | SD/SC  ");
   Serial.println("--------------------------------------------------------------------------------");
 
   for (uint8_t ch = 0; ch < NUM_CHANNELS; ch++) {
@@ -289,13 +298,12 @@ void print_serial_table() {
     }
 
     if (channel_data[ch].connected) {
-      Serial.printf(" %-10s | Raw: %4u  Deg: %6.1f  Mag: %-3s | %-11s | CH%-5u | SD%u/SC%u\n",
-                    JOINT_NAMES[ch], channel_data[ch].raw_angle,
-                    channel_data[ch].degrees,
+      Serial.printf(" %-10s | Deg: %6.1f  Mag: %-3s | %-11s | CH%-5u | SD%u/SC%u\n",
+                    JOINT_NAMES[ch], channel_data[ch].degrees,
                     channel_data[ch].magnet_ok ? "OK" : "NO",
                     change_buf, ch, ch, ch);
     } else {
-      Serial.printf(" %-10s | NOT CONNECTED                   | %-11s | CH%-5u | SD%u/SC%u\n",
+      Serial.printf(" %-10s | NOT CONNECTED         | %-11s | CH%-5u | SD%u/SC%u\n",
                     JOINT_NAMES[ch], change_buf, ch, ch, ch);
     }
   }
