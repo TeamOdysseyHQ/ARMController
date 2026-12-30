@@ -1,11 +1,11 @@
 
 /*
-REMEMBER, IF YOU WANT TO SEE THE VALUES IN SERIAL MONITOR INSTEAD OF PUBLISHING TO ROS 2,
-SET USE_MICROROS = 0 
+USE_MICROROS = 0 (default): prints the values over USB serial for the dashboard.
+USE_MICROROS = 1: publishes to ROS 2 through a micro-ROS agent instead.
+FOR A READABLE TABLE IN THE SERIAL MONITOR, SET SERIAL_TABLE = 1 (or run: pio run -e debug)
 */
 #include <Arduino.h>
 #include <Wire.h>
-#include <Adafruit_AS5600.h>
 
 #include <micro_ros_arduino.h>
 #include <rcl/rcl.h>
@@ -21,13 +21,15 @@ SET USE_MICROROS = 0
  * ============================================================================
  *
  * MAPPING:
- * - MUX Channel 0 <--> "base"
- * - MUX Channel 1 <--> "joint_5"
- * - MUX Channel 2 <--> "joint_3"
- * - MUX Channel 3 <--> "joint_4"
- * - MUX Channel 4 <--> "joint_2"
- * - MUX Channel 5 <--> "trigger"
- * - MUX Channel 6 <--> "joint_1"
+ * - MUX Channel 1 <--> "base"
+ * - MUX Channel 2 <--> "joint_5"
+ * - MUX Channel 3 <--> "joint_3"
+ * - MUX Channel 4 <--> "joint_4"
+ * - MUX Channel 5 <--> "joint_2"
+ * - MUX Channel 6 <--> "trigger"
+ * - MUX Channel 7 <--> "joint_1"
+ *
+ * Nothing is connected to MUX channel 0.
  *
  * ROS 2 TOPICS PUBLISHED:
  * 1. /arm_control/joint_states (sensor_msgs/msg/JointState)
@@ -40,37 +42,58 @@ SET USE_MICROROS = 0
  * MODES:
  * - USE_MICROROS = 1: Uses Serial for micro-ROS agent communication.
  *   LED blinks while waiting for agent; turns solid ON when connected.
- * - USE_MICROROS = 0: Standalone Serial Monitor debug table with "Change" column.
+ * - USE_MICROROS = 0: One line per reading for the dashboard, see print_serial_line().
+ *   With SERIAL_TABLE = 1: Serial Monitor debug table with "Change" column.
  */
 
 // ----------------------------------------------------------------------------
 // CONFIGURATION & CONSTANTS
 // ----------------------------------------------------------------------------
 
-// 1 = micro-ROS mode (Serial), 0 = readable Serial Monitor table.
-// The "debug" environment in platformio.ini sets this to 0.
+// 1 = micro-ROS mode (Serial), 0 = values printed over Serial.
 #ifndef USE_MICROROS
-#define USE_MICROROS 1
+#define USE_MICROROS 0
+#endif
+
+// Used when USE_MICROROS is 0: 1 = readable table, 0 = lines for the dashboard.
+// The "debug" environment in platformio.ini sets this to 1.
+#ifndef SERIAL_TABLE
+#define SERIAL_TABLE 0
 #endif
 
 #define LED_PIN 2
 #define I2C_SDA_PIN 21
 #define I2C_SCL_PIN 22
 #define TCA9548A_ADDR 0x70
+#define AS5600_ADDR 0x36
+#define AS5600_STATUS_REG 0x0B
+#define AS5600_RAW_ANGLE_REG 0x0C
+#define AS5600_MAGNET_DETECTED 0x20 // Bit in the status register
 
 #define NUM_CHANNELS 7
 #define ROS_PUBLISH_FREQ_HZ 50
 #define PUBLISH_INTERVAL_MS (1000 / ROS_PUBLISH_FREQ_HZ)
+#if SERIAL_TABLE
 #define STANDALONE_INTERVAL_MS 500
+#else
+#define STANDALONE_INTERVAL_MS PUBLISH_INTERVAL_MS
+#endif
 
-const char *const JOINT_NAMES[NUM_CHANNELS] = {
-    "base", "joint_5", "joint_3", "joint_4", "joint_2", "trigger", "joint_1"};
+struct EncoderConfig {
+  const char *name;    // Name shown in the dashboard and published to ROS
+  uint8_t mux_channel; // TCA9548A channel it is wired to, 0-7
+};
+
+// THE JOINT MAPPING. This table is the only place to change it: the dashboard
+// and the rover API use the names sent from here.
+const EncoderConfig ENCODERS[NUM_CHANNELS] = {
+    {"base", 1},    {"joint_5", 2}, {"joint_3", 3}, {"joint_4", 4},
+    {"joint_2", 5}, {"trigger", 6}, {"joint_1", 7}};
+#define MUX_NONE 255
 
 // ----------------------------------------------------------------------------
 // DATA STRUCTURES & GLOBAL STATE
 // ----------------------------------------------------------------------------
-
-Adafruit_AS5600 as5600;
 
 struct EncoderData {
   bool connected;
@@ -121,25 +144,35 @@ int32_t raw_array_data[NUM_CHANNELS];
 // HARDWARE / SENSOR FUNCTIONS
 // ----------------------------------------------------------------------------
 
-void selectMuxChannel(uint8_t channel) {
+bool selectMuxChannel(uint8_t channel) {
   Wire.beginTransmission(TCA9548A_ADDR);
-  if (channel < NUM_CHANNELS) {
-    Wire.write(1 << channel);
-  } else {
-    Wire.write(0x00); // Disable all
-  }
-  Wire.endTransmission();
+  Wire.write(channel < 8 ? 1 << channel : 0x00); // 0x00 disables all
+  return Wire.endTransmission() == 0;
 }
 
-void readActiveChannel(uint8_t ch) {
-  if (as5600.begin(AS5600_DEFAULT_ADDR, &Wire)) {
-    uint16_t current_raw = as5600.getRawAngle();
+// Reads directly over I2C instead of through Adafruit_AS5600, which allocates
+// memory on every begin() and returns 4095 (a valid angle) when a read fails.
+bool readRegisters(uint8_t reg, uint8_t *out, uint8_t length) {
+  Wire.beginTransmission(AS5600_ADDR);
+  Wire.write(reg);
+  if (Wire.endTransmission() != 0) return false;
+  if (Wire.requestFrom((uint8_t)AS5600_ADDR, length) != length) return false;
+  for (uint8_t i = 0; i < length; i++) out[i] = Wire.read();
+  return true;
+}
+
+void readActiveChannel(uint8_t ch, bool selected) {
+  uint8_t angle[2];
+  uint8_t status;
+  if (selected && readRegisters(AS5600_RAW_ANGLE_REG, angle, 2) &&
+      readRegisters(AS5600_STATUS_REG, &status, 1)) {
+    uint16_t current_raw = ((angle[0] << 8) | angle[1]) & 0x0FFF;
     channel_data[ch].connected = true;
     channel_data[ch].raw_angle = current_raw;
     channel_data[ch].degrees = (current_raw * 360.0f) / 4096.0f;
     channel_data[ch].angle_180 = (current_raw * 180.0f) / 4096.0f;
     channel_data[ch].radians = (current_raw * 2.0f * (float)PI) / 4096.0f;
-    channel_data[ch].magnet_ok = as5600.isMagnetDetected();
+    channel_data[ch].magnet_ok = (status & AS5600_MAGNET_DETECTED) != 0;
 
     if (channel_data[ch].has_prev) {
       int16_t diff = (int16_t)current_raw - (int16_t)channel_data[ch].prev_raw_angle;
@@ -168,11 +201,12 @@ void readActiveChannel(uint8_t ch) {
 
 void readAllEncoders() {
   for (uint8_t ch = 0; ch < NUM_CHANNELS; ch++) {
-    selectMuxChannel(ch);
+    // If the MUX did not switch, a read would return another joint's angle.
+    bool selected = selectMuxChannel(ENCODERS[ch].mux_channel);
     delay(2); // Short settling delay for I2C switching
-    readActiveChannel(ch);
+    readActiveChannel(ch, selected);
   }
-  selectMuxChannel(255); // Disable all channels after read
+  selectMuxChannel(MUX_NONE); // Disable all channels after read
 }
 
 // ----------------------------------------------------------------------------
@@ -186,7 +220,7 @@ void init_messages() {
   joint_state_msg.name.data = name_array;
 
   for (int i = 0; i < NUM_CHANNELS; i++) {
-    strncpy(name_buffers[i], JOINT_NAMES[i], sizeof(name_buffers[i]) - 1);
+    strncpy(name_buffers[i], ENCODERS[i].name, sizeof(name_buffers[i]) - 1);
     name_buffers[i][sizeof(name_buffers[i]) - 1] = '\0';
     name_array[i].data = name_buffers[i];
     name_array[i].size = strlen(name_buffers[i]);
@@ -259,8 +293,10 @@ void publish_data() {
 
   for (uint8_t ch = 0; ch < NUM_CHANNELS; ch++) {
     // Full encoder angle in degrees for this project's joint_states topic.
-    position_array[ch] = (double)channel_data[ch].degrees;
-    raw_array_data[ch] = (int32_t)channel_data[ch].raw_angle;
+    // An encoder that did not answer is NaN and -1, not its last reading.
+    bool ok = channel_data[ch].connected;
+    position_array[ch] = ok ? (double)channel_data[ch].degrees : NAN;
+    raw_array_data[ch] = ok ? (int32_t)channel_data[ch].raw_angle : -1;
   }
 
   RCSOFTCHECK(rcl_publish(&joint_state_publisher, &joint_state_msg, NULL));
@@ -271,7 +307,34 @@ void publish_data() {
 // STANDALONE SERIAL MONITOR TABLE (ACTIVE WHEN USE_MICROROS == 0)
 // ----------------------------------------------------------------------------
 
-#if !USE_MICROROS
+#if !USE_MICROROS && !SERIAL_TABLE
+// ENC,<seq>,<millis>,<magnet mask>,<name>=<raw>,...*<checksum>
+// Joints are in ENCODERS order. Raw is 0-4095, or -1 if that encoder did not
+// answer. Bit n of the mask is set when encoder n in that order sees its magnet. The checksum is the XOR of everything
+// before '*', as two hex digits.
+void print_serial_line() {
+  static uint32_t seq = 0;
+  uint8_t magnets = 0;
+  for (uint8_t ch = 0; ch < NUM_CHANNELS; ch++) {
+    if (channel_data[ch].magnet_ok) magnets |= 1 << ch;
+  }
+
+  char line[192];
+  int length = snprintf(line, sizeof(line), "ENC,%lu,%lu,%u",
+                        (unsigned long)seq++, millis(), magnets);
+  for (uint8_t ch = 0; ch < NUM_CHANNELS; ch++) {
+    length += snprintf(line + length, sizeof(line) - length, ",%s=%d",
+                       ENCODERS[ch].name,
+                       channel_data[ch].connected ? (int)channel_data[ch].raw_angle : -1);
+  }
+
+  uint8_t checksum = 0;
+  for (int i = 0; i < length; i++) checksum ^= (uint8_t)line[i];
+  Serial.printf("%s*%02X\n", line, checksum);
+}
+#endif
+
+#if !USE_MICROROS && SERIAL_TABLE
 void print_serial_table() {
   int connected_count = 0;
   for (uint8_t ch = 0; ch < NUM_CHANNELS; ch++) {
@@ -299,12 +362,12 @@ void print_serial_table() {
 
     if (channel_data[ch].connected) {
       Serial.printf(" %-10s | Deg: %6.1f  Mag: %-3s | %-11s | CH%-5u | SD%u/SC%u\n",
-                    JOINT_NAMES[ch], channel_data[ch].degrees,
+                    ENCODERS[ch].name, channel_data[ch].degrees,
                     channel_data[ch].magnet_ok ? "OK" : "NO",
-                    change_buf, ch, ch, ch);
+                    change_buf, ENCODERS[ch].mux_channel, ENCODERS[ch].mux_channel, ENCODERS[ch].mux_channel);
     } else {
       Serial.printf(" %-10s | NOT CONNECTED         | %-11s | CH%-5u | SD%u/SC%u\n",
-                    JOINT_NAMES[ch], change_buf, ch, ch, ch);
+                    ENCODERS[ch].name, change_buf, ENCODERS[ch].mux_channel, ENCODERS[ch].mux_channel, ENCODERS[ch].mux_channel);
     }
   }
   Serial.println("--------------------------------------------------------------------------------");
@@ -331,7 +394,9 @@ void setup() {
 #else
   Serial.begin(115200);
   delay(1000);
+#if SERIAL_TABLE
   Serial.println("\n[INFO] Starting in Standalone Debug Table Mode");
+#endif
 #endif
 }
 
@@ -387,14 +452,18 @@ void loop() {
   }
 
 #else
-  // Standalone Serial Debug Table Mode
+  // Standalone Serial Mode
   static unsigned long last_table_time = 0;
   unsigned long now = millis();
 
   if (now - last_table_time >= STANDALONE_INTERVAL_MS) {
     last_table_time = now;
     readAllEncoders();
+#if SERIAL_TABLE
     print_serial_table();
+#else
+    print_serial_line();
+#endif
   }
 #endif
 }
